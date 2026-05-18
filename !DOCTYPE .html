@@ -1,0 +1,844 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>행운의 캡슐 뽑기 머신</title>
+    <style>
+        /* 기본 레이아웃 및 테마 정의 */
+        :root {
+            --primary-color: #FF6B81;     /* 러블리한 핑크 */
+            --secondary-color: #4D96FF;   /* 밝은 스카이블루 */
+            --accent-color: #FFD93D;      /* 상큼한 노란색 */
+            --background-color: #F0F3F8;  /* 연한 그레이시 블루 */
+            --text-color: #2D3436;        /* 진한 회색 */
+            --card-bg: #FFFFFF;           /* 흰색 카드 배경 */
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        body {
+            font-family: 'Malgun Gothic', 'Apple SD Gothic Neo', sans-serif;
+            background-color: var(--background-color);
+            color: var(--text-color);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 15px;
+        }
+
+        /* 메인 컨테이너 (모바일 및 노트북 반응형 대응) */
+        .app-container {
+            width: 100%;
+            max-width: 500px;
+            background-color: var(--card-bg);
+            border-radius: 30px;
+            box-shadow: 0 15px 30px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+            border: 6px solid var(--text-color);
+            display: flex;
+            flex-direction: column;
+            position: relative;
+        }
+
+        /* 헤더 스타일 */
+        .app-header {
+            background-color: var(--accent-color);
+            padding: 20px;
+            text-align: center;
+            border-bottom: 6px solid var(--text-color);
+        }
+
+        .app-title {
+            font-size: 1.8rem;
+            font-weight: 900;
+            color: var(--text-color);
+            text-shadow: 2px 2px 0px #fff;
+            margin-bottom: 5px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .app-description {
+            font-size: 0.95rem;
+            color: #555;
+            font-weight: bold;
+        }
+
+        /* 점수 및 코인 표시판 */
+        .status-board {
+            display: flex;
+            justify-content: space-around;
+            background-color: #E8ECEF;
+            padding: 12px;
+            border-bottom: 4px solid var(--text-color);
+            font-weight: bold;
+            font-size: 1.1rem;
+        }
+
+        .status-item {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .status-val {
+            color: var(--primary-color);
+            font-size: 1.3rem;
+            font-weight: 900;
+        }
+
+        /* 뽑기 머신 본체 */
+        .machine-wrapper {
+            padding: 25px 15px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            background-color: #FFF9F2;
+        }
+
+        /* 투명한 구체(캡슐 보관소) */
+        .gacha-globe {
+            width: 220px;
+            height: 220px;
+            background: radial-gradient(circle at 30% 30%, rgba(255,255,255,0.9) 0%, rgba(240,248,255,0.5) 50%, rgba(180,210,230,0.8) 100%);
+            border: 6px solid var(--text-color);
+            border-radius: 50%;
+            position: relative;
+            overflow: hidden;
+            box-shadow: inset -10px -10px 20px rgba(0,0,0,0.05), 0 8px 15px rgba(0,0,0,0.1);
+        }
+
+        /* 머신 안의 캡슐들 */
+        .capsule {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            position: absolute;
+            border: 2px solid var(--text-color);
+            box-shadow: inset 2px 2px 0px rgba(255,255,255,0.6);
+        }
+
+        /* 캡슐 흔들림 애니메이션 효과 */
+        @keyframes shake {
+            0% { transform: translate(0, 0) rotate(0deg); }
+            10% { transform: translate(-4px, -2px) rotate(-5deg); }
+            20% { transform: translate(3px, 2px) rotate(5deg); }
+            30% { transform: translate(-3px, 3px) rotate(-10deg); }
+            40% { transform: translate(2px, -3px) rotate(10deg); }
+            55% { transform: translate(-1px, 2px) rotate(-3deg); }
+            70% { transform: translate(3px, 1px) rotate(3deg); }
+            85% { transform: translate(-2px, -1px) rotate(-5deg); }
+            100% { transform: translate(0, 0) rotate(0deg); }
+        }
+
+        .shaking .capsule {
+            animation: shake 0.15s infinite;
+        }
+
+        /* 머신 아래 몸체 구조 */
+        .gacha-body {
+            width: 180px;
+            height: 120px;
+            background-color: var(--primary-color);
+            border: 6px solid var(--text-color);
+            border-top: none;
+            border-radius: 0 0 25px 25px;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-start;
+            padding-top: 10px;
+        }
+
+        /* 크랭크 돌리기 레버 */
+        .crank {
+            width: 55px;
+            height: 55px;
+            background-color: var(--accent-color);
+            border: 5px solid var(--text-color);
+            border-radius: 50%;
+            position: relative;
+            cursor: pointer;
+            transition: transform 0.5s ease;
+            box-shadow: 0 4px 0px var(--text-color);
+        }
+
+        .crank::before {
+            content: '';
+            position: absolute;
+            width: 70%;
+            height: 10px;
+            background-color: var(--text-color);
+            top: 50%;
+            left: 15%;
+            transform: translateY(-50%);
+            border-radius: 5px;
+        }
+
+        .crank-rotating {
+            animation: spinCrank 0.8s ease-in-out forwards;
+        }
+
+        @keyframes spinCrank {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        /* 투출구 */
+        .exit-slot {
+            width: 65px;
+            height: 45px;
+            background-color: #333;
+            border: 4px solid var(--text-color);
+            border-radius: 12px 12px 0 0;
+            position: absolute;
+            bottom: 0;
+            overflow: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: flex-end;
+        }
+
+        /* 떨어지는 당첨 캡슐 */
+        .dropped-capsule {
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            border: 3px solid var(--text-color);
+            position: absolute;
+            bottom: -40px;
+            transition: bottom 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            z-index: 5;
+        }
+
+        .dropped-capsule.appear {
+            bottom: 5px;
+        }
+
+        /* 메인 버튼 스타일링 (큼직하고 둥근 3D 버튼) */
+        .btn-container {
+            padding: 20px;
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            background-color: #FFF;
+            border-top: 4px solid var(--text-color);
+        }
+
+        .main-btn {
+            font-size: 1.5rem;
+            font-weight: 900;
+            color: #FFF;
+            background-color: var(--secondary-color);
+            border: 4px solid var(--text-color);
+            border-radius: 50px;
+            padding: 16px 30px;
+            cursor: pointer;
+            outline: none;
+            transition: all 0.1s ease;
+            box-shadow: 0 6px 0px var(--text-color);
+            position: relative;
+        }
+
+        .main-btn:active {
+            transform: translateY(4px);
+            box-shadow: 0 2px 0px var(--text-color);
+        }
+
+        .main-btn:disabled {
+            background-color: #A0AEC0;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: 0 6px 0px #718096;
+        }
+
+        /* 리셋 버튼 */
+        .reset-btn {
+            font-size: 1rem;
+            font-weight: bold;
+            color: var(--text-color);
+            background-color: #E2E8F0;
+            border: 3px solid var(--text-color);
+            border-radius: 20px;
+            padding: 8px 16px;
+            cursor: pointer;
+            align-self: center;
+            transition: background-color 0.2s;
+        }
+
+        .reset-btn:hover {
+            background-color: #CBD5E1;
+        }
+
+        /* 결과 창 / 모달 레이아웃 */
+        .result-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0,0,0,0.6);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 10;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s ease;
+            padding: 20px;
+        }
+
+        .result-overlay.active {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .result-card {
+            background-color: white;
+            border: 6px solid var(--text-color);
+            border-radius: 25px;
+            width: 100%;
+            max-width: 350px;
+            padding: 25px 20px;
+            text-align: center;
+            transform: scale(0.7);
+            transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+        }
+
+        .result-overlay.active .result-card {
+            transform: scale(1);
+        }
+
+        .result-badge {
+            display: inline-block;
+            padding: 6px 16px;
+            font-weight: 900;
+            border-radius: 30px;
+            border: 3px solid var(--text-color);
+            margin-bottom: 15px;
+            font-size: 1.1rem;
+        }
+
+        .result-emoji {
+            font-size: 4rem;
+            margin: 10px 0;
+            animation: bounceEmoji 0.6s infinite alternate;
+        }
+
+        @keyframes bounceEmoji {
+            0% { transform: scale(1) translateY(0); }
+            100% { transform: scale(1.1) translateY(-10px); }
+        }
+
+        .result-title {
+            font-size: 1.6rem;
+            font-weight: 900;
+            margin-bottom: 8px;
+            color: var(--text-color);
+        }
+
+        .result-desc {
+            font-size: 1.1rem;
+            color: #666;
+            margin-bottom: 20px;
+            line-height: 1.4;
+        }
+
+        .close-btn {
+            background-color: var(--primary-color);
+            color: white;
+            border: 3px solid var(--text-color);
+            font-size: 1.1rem;
+            font-weight: 900;
+            padding: 10px 24px;
+            border-radius: 30px;
+            cursor: pointer;
+            box-shadow: 0 4px 0 var(--text-color);
+        }
+
+        .close-btn:active {
+            transform: translateY(2px);
+            box-shadow: 0 2px 0 var(--text-color);
+        }
+
+        /* 당첨 일람 리스트 */
+        .prize-info-box {
+            padding: 15px;
+            background-color: #FFF;
+            border-top: 4px solid var(--text-color);
+        }
+
+        .info-title {
+            font-size: 0.95rem;
+            font-weight: 900;
+            margin-bottom: 8px;
+            color: #777;
+            text-align: center;
+        }
+
+        .prize-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 6px;
+            font-size: 0.85rem;
+        }
+
+        .prize-item {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            background-color: #F8FAFC;
+            padding: 6px 10px;
+            border-radius: 10px;
+            border: 1px solid #E2E8F0;
+        }
+
+        .prize-icon {
+            font-size: 1.1rem;
+        }
+
+        /* 알림 메시지 팝업 */
+        .toast {
+            position: absolute;
+            top: 10px;
+            left: 50%;
+            transform: translateX(-50%) translateY(-50px);
+            background-color: var(--text-color);
+            color: white;
+            padding: 10px 20px;
+            border-radius: 20px;
+            font-weight: bold;
+            z-index: 100;
+            transition: transform 0.3s ease, opacity 0.3s ease;
+            opacity: 0;
+            pointer-events: none;
+            font-size: 0.95rem;
+        }
+
+        .toast.show {
+            transform: translateX(-50%) translateY(0);
+            opacity: 1;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- 메인 앱 컨테이너 -->
+    <div class="app-container">
+        
+        <!-- 팝업 알림 (토스트) -->
+        <div class="toast" id="toast">메시지 영역</div>
+
+        <!-- 1. 앱 제목 -->
+        <header class="app-header">
+            <h1 class="app-title">🔮 행운의 캡슐 뽑기</h1>
+            <!-- 2. 간단한 설명 -->
+            <p class="app-description">코인을 넣어 오늘의 행운 캡슐을 뽑아봐!</p>
+        </header>
+
+        <!-- 코인 및 뽑은 횟수 정보 판 -->
+        <section class="status-board">
+            <div class="status-item">
+                <span>남은 코인:</span>
+                <span class="status-val" id="coin-count">5</span>개
+            </div>
+            <div class="status-item">
+                <span>럭키 지수:</span>
+                <span class="status-val" id="luck-score">0</span>점
+            </div>
+        </section>
+
+        <!-- 캡슐 뽑기 머신 그래픽 영역 -->
+        <div class="machine-wrapper">
+            <!-- 투명 유리돔 -->
+            <div class="gacha-globe" id="globe">
+                <!-- 내부 장식 캡슐들을 JS로 생성하여 배치 예정 -->
+            </div>
+            
+            <!-- 빨간색 몸체 부분 -->
+            <div class="gacha-body">
+                <!-- 회전 레버 크랭크 -->
+                <div class="crank" id="crank-handle" onclick="startDrawProcess()"></div>
+                
+                <!-- 캡슐 출구 -->
+                <div class="exit-slot">
+                    <div class="dropped-capsule" id="out-capsule"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 3. 행동 및 다시시작 버튼 영역 -->
+        <section class="btn-container">
+            <button class="main-btn" id="draw-btn" onclick="startDrawProcess()">
+                🔴 캡슐 뽑기! (코인 1개 소모)
+            </button>
+            <button class="reset-btn" id="restart-btn" onclick="resetGame()" style="display: none;">
+                🔄 처음부터 다시하기 (코인 충전)
+            </button>
+        </section>
+
+        <!-- 뽑을 수 있는 캡슐 정보 목록 (아이템 목록) -->
+        <section class="prize-info-box">
+            <div class="info-title">✨ 등장하는 캡슐 종류</div>
+            <div class="prize-grid">
+                <div class="prize-item">
+                    <span class="prize-icon">🌟</span>
+                    <span>울트라 대박 (초희귀)</span>
+                </div>
+                <div class="prize-item">
+                    <span class="prize-icon">💖</span>
+                    <span>숙제 즉시 끝 (희귀)</span>
+                </div>
+                <div class="prize-item">
+                    <span class="prize-icon">🍪</span>
+                    <span>매점의 축복 (일반)</span>
+                </div>
+                <div class="prize-item">
+                    <span class="prize-icon">⭐</span>
+                    <span>기분좋은 하루 (일반)</span>
+                </div>
+                <div class="prize-item" style="grid-column: span 2;">
+                    <span class="prize-icon">💀</span>
+                    <span>꽝! (앗! 아쉬운 기분)</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- 4. 결과 표시 영역 (모달 팝업으로 극적인 연출) -->
+        <div class="result-overlay" id="result-modal">
+            <div class="result-card">
+                <div class="result-badge" id="res-rarity">등급</div>
+                <div class="result-emoji" id="res-emoji">🎁</div>
+                <h3 class="result-title" id="res-title">당첨 아이템명</h3>
+                <p class="result-desc" id="res-desc">아이템 설명 영역입니다.</p>
+                <button class="close-btn" onclick="closeResultModal()">확인</button>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // 게임 상태 관리 변수들
+        let coins = 5;
+        let luckScore = 0;
+        let isDrawing = false;
+
+        // 당첨 목록 리스트 데이터 (중학생 맞춤형 흥미진진한 설정)
+        const prizeList = [
+            {
+                name: "오늘 하루 무한 행운 충전!",
+                rarity: "전설 (LEGEND)",
+                desc: "오늘 하루 무엇을 해도 성공하는 전설의 운을 얻었습니다! 기분 째지는 날!",
+                emoji: "🌟",
+                score: 50,
+                color: "#FFD93D"
+            },
+            {
+                name: "숙제 자동 해결권",
+                rarity: "영웅 (EPIC)",
+                desc: "집에 가자마자 모든 숙제가 알아서 끝날 것만 같은 평화가 찾아옵니다!",
+                emoji: "💖",
+                score: 30,
+                color: "#FF6B81"
+            },
+            {
+                name: "급식 무한 추가 찬스",
+                rarity: "레어 (RARE)",
+                desc: "급식 먹을 때 제일 맛있는 반찬을 눈치 보지 않고 이모님께 더 달라고 할 용기가 생깁니다!",
+                emoji: "🍗",
+                score: 20,
+                color: "#4D96FF"
+            },
+            {
+                name: "매점 무적 패스",
+                rarity: "레어 (RARE)",
+                desc: "쉬는 시간 땡 치자마자 뛰어가지 않아도 신기하게 줄이 짧아 맛있는 빵을 쟁취합니다!",
+                emoji: "🍪",
+                score: 20,
+                color: "#4D96FF"
+            },
+            {
+                name: "선생님의 따스한 미소",
+                rarity: "일반 (COMMON)",
+                desc: "오늘따라 선생님께서 나를 보고 다정하게 웃어주시는 소소하고 따뜻한 행운!",
+                emoji: "⭐",
+                score: 10,
+                color: "#6BCB77"
+            },
+            {
+                name: "지각 면제용 예비 종소리",
+                rarity: "일반 (COMMON)",
+                desc: "교문에 발을 디디는 순간 예비 종소리가 울리는 행운! 심장이 쫄깃해집니다.",
+                emoji: "🔔",
+                score: 10,
+                color: "#6BCB77"
+            },
+            {
+                name: "꽝! 아쉬운 우주의 기운",
+                rarity: "꽝 (FAIL)",
+                desc: "아쉽게도 이번에는 먼지만 나왔어요! 슬퍼하지 말고 다시 도전해보세요!",
+                emoji: "💀",
+                score: 0,
+                color: "#A0AEC0"
+            }
+        ];
+
+        // 캡슐 장식용 알록달록한 배경 컬러 목록
+        const capsuleColors = ["#FF6B81", "#4D96FF", "#FFD93D", "#6BCB77", "#B388FF", "#FFA07A"];
+
+        // 페이지 시작 시 작동할 초기화
+        window.onload = function() {
+            generateVisualCapsules();
+            updateUI();
+        };
+
+        // Web Audio API를 활용한 순수 자바스크립트 사운드 재생 효과 (외부 오디오 파일 불필요!)
+        let audioCtx = null;
+
+        function initAudio() {
+            if (!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            }
+        }
+
+        function playSound(type) {
+            try {
+                initAudio();
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+
+                const now = audioCtx.currentTime;
+
+                if (type === 'coin') {
+                    // 동전 및 뽑기 클릭 효과음
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(587.33, now); // D5
+                    osc.frequency.setValueAtTime(880, now + 0.08); // A5
+                    gain.gain.setValueAtTime(0.1, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.25);
+                    osc.start(now);
+                    osc.stop(now + 0.25);
+                } else if (type === 'shake') {
+                    // 덜그럭거리는 소리
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(120, now);
+                    osc.frequency.exponentialRampToValueAtTime(60, now + 0.1);
+                    gain.gain.setValueAtTime(0.15, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.12);
+                    osc.start(now);
+                    osc.stop(now + 0.12);
+                } else if (type === 'win') {
+                    // 성공/당첨 팡파르 효과음
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(523.25, now); // C5
+                    osc.frequency.setValueAtTime(659.25, now + 0.1); // E5
+                    osc.frequency.setValueAtTime(783.99, now + 0.2); // G5
+                    osc.frequency.setValueAtTime(1046.50, now + 0.3); // C6
+                    gain.gain.setValueAtTime(0.15, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.6);
+                    osc.start(now);
+                    osc.stop(now + 0.6);
+                } else if (type === 'fail') {
+                    // 꽝 효과음
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(220, now); // A3
+                    osc.frequency.linearRampToValueAtTime(146.83, now + 0.3); // D3
+                    gain.gain.setValueAtTime(0.12, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.4);
+                    osc.start(now);
+                    osc.stop(now + 0.4);
+                }
+            } catch (e) {
+                console.log("Audio play error: ", e);
+            }
+        }
+
+        // 투명 돔 내부에 무작위 캡슐 요소 생성하여 배치하기
+        function generateVisualCapsules() {
+            const globe = document.getElementById('globe');
+            globe.innerHTML = ''; // 초기화
+
+            const capsuleCount = 18; // 둥둥 떠다닐 캡슐 수
+            for (let i = 0; i < capsuleCount; i++) {
+                const cap = document.createElement('div');
+                cap.classList.add('capsule');
+                
+                // 알록달록한 색상 입히기
+                const randomColor = capsuleColors[Math.floor(Math.random() * capsuleColors.length)];
+                cap.style.backgroundColor = randomColor;
+                
+                // 돔 영역 내의 구석자리를 제외하고 무작위 배치 연산
+                const x = 20 + Math.random() * 160;
+                const y = 30 + Math.random() * 140;
+                cap.style.left = `${x}px`;
+                cap.style.top = `${y}px`;
+                
+                // 겹쳐진 느낌과 그림자 효과
+                cap.style.zIndex = Math.floor(Math.random() * 3);
+                
+                globe.appendChild(cap);
+            }
+        }
+
+        // 화면 수치 갱신하기
+        function updateUI() {
+            document.getElementById('coin-count').innerText = coins;
+            document.getElementById('luck-score').innerText = luckScore;
+
+            const drawBtn = document.getElementById('draw-btn');
+            const restartBtn = document.getElementById('restart-btn');
+
+            if (coins <= 0) {
+                drawBtn.disabled = true;
+                drawBtn.innerText = "❌ 코인이 부족해요!";
+                restartBtn.style.display = "inline-block";
+            } else {
+                drawBtn.disabled = false;
+                drawBtn.innerText = "🔴 캡슐 뽑기! (코인 1개 소모)";
+                restartBtn.style.display = "none";
+            }
+        }
+
+        // 사용자가 뽑기 작동 버튼을 클릭했을 때의 메인 로직
+        function startDrawProcess() {
+            if (isDrawing || coins <= 0) return;
+            isDrawing = true;
+
+            // 소리 재생 및 코인 차감
+            playSound('coin');
+            coins--;
+            updateUI();
+
+            // 1. 머신 돔의 캡슐이 흔들리는 애니메이션 발동
+            const globe = document.getElementById('globe');
+            globe.classList.add('shaking');
+
+            // 돌리는 도중 덜그럭 소리 연출
+            let shakeSoundInterval = setInterval(() => {
+                playSound('shake');
+            }, 120);
+
+            // 2. 레버 핸들 360도 회전
+            const crank = document.getElementById('crank-handle');
+            crank.classList.add('crank-rotating');
+
+            // 3. 약 1.5초간 흔들린 뒤 결과를 추출하고 캡슐을 내려보냄
+            setTimeout(() => {
+                clearInterval(shakeSoundInterval);
+                globe.classList.remove('shaking');
+                crank.classList.remove('crank-rotating');
+
+                // 무작위 당첨 계산
+                const result = drawRandomPrize();
+                luckScore += result.score; // 점수 가산
+
+                // 출구 밑으로 당첨 캡슐 굴러 떨어지는 효과
+                const dropCap = document.getElementById('out-capsule');
+                dropCap.style.backgroundColor = result.color;
+                dropCap.classList.add('appear');
+
+                // 4. 떨어지는 캡슐 연출 후 0.6초 뒤에 모달 결과창 표시
+                setTimeout(() => {
+                    displayResult(result);
+                    dropCap.classList.remove('appear');
+                    isDrawing = false;
+                    updateUI();
+                }, 600);
+
+            }, 1500);
+        }
+
+        // 확률 분포를 이용한 랜덤 요소 추출 알고리즘
+        function drawRandomPrize() {
+            // 중학생들의 희망과 운을 반영하기 위해 적절한 확률 테이블 설계
+            // 꽝: 20%, 일반: 45%, 레어: 25%, 영웅: 8%, 전설: 2%
+            const rand = Math.random() * 100;
+
+            if (rand < 2) {
+                return prizeList[0]; // 전설
+            } else if (rand < 10) {
+                return prizeList[1]; // 영웅
+            } else if (rand < 22) {
+                return prizeList[2]; // 레어 (급식)
+            } else if (rand < 35) {
+                return prizeList[3]; // 레어 (매점)
+            } else if (rand < 55) {
+                return prizeList[4]; // 일반 (선생님)
+            } else if (rand < 80) {
+                return prizeList[5]; // 일반 (예비종)
+            } else {
+                return prizeList[6]; // 꽝
+            }
+        }
+
+        // 결과 모달 창 띄우기 및 소리 효과
+        function displayResult(prize) {
+            document.getElementById('res-rarity').innerText = prize.rarity;
+            document.getElementById('res-rarity').style.backgroundColor = prize.color;
+            document.getElementById('res-rarity').style.color = (prize.rarity === '꽝 (FAIL)') ? '#FFF' : '#000';
+            
+            document.getElementById('res-emoji').innerText = prize.emoji;
+            document.getElementById('res-title').innerText = prize.name;
+            document.getElementById('res-desc').innerText = prize.desc;
+
+            // 결과 결과 음향 재생
+            if (prize.rarity === '꽝 (FAIL)') {
+                playSound('fail');
+            } else {
+                playSound('win');
+            }
+
+            // 모달창 띄우기
+            const modal = document.getElementById('result-modal');
+            modal.classList.add('active');
+        }
+
+        // 결과 모달 창 닫기
+        function closeResultModal() {
+            const modal = document.getElementById('result-modal');
+            modal.classList.remove('active');
+            
+            // 다 썼을 때 충전 유도 토스트 알림창
+            if (coins === 0) {
+                showToast("모든 코인을 다 썼어요! 아래 '처음부터 다시하기'를 눌러 코인을 충전하세요!");
+            }
+        }
+
+        // 하단 커스텀 토스트 알림 표시기
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            toast.innerText = msg;
+            toast.classList.add('show');
+            setTimeout(() => {
+                toast.classList.remove('show');
+            }, 3000);
+        }
+
+        // 전체 초기화 리셋 기능
+        function resetGame() {
+            if (isDrawing) return;
+            coins = 5;
+            luckScore = 0;
+            generateVisualCapsules();
+            updateUI();
+            showToast("🔮 코인이 가득 충전되었습니다! 다시 즐겁게 뽑아보세요!");
+            playSound('coin');
+        }
+    </script>
+</body>
+</html>
